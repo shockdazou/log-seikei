@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ココフォリアログ整形ツール</title>
+<style>
+:root{--bg:#f4f1ec;--panel:#fff;--ink:#26221f;--muted:#7a726a;--accent:#b01108;--line:#ddd3c8;--soft:#efe9e1}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;font-size:15px}
+header{position:sticky;top:0;z-index:20;background:#1a1a1a;color:#f2ece4;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-style:italic;font-size:22px;margin:0;color:#fff}
+header .sub{color:#cbb;font-size:12px}
+main{max-width:980px;margin:0 auto;padding:16px 12px 80px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.panel h2{font-size:16px;margin:0 0 10px;border-left:4px solid var(--accent);padding-left:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+button,.btn{background:#33302c;color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;font-size:14px;display:inline-block}
+button:hover,.btn:hover{background:var(--accent)}button.ghost{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+button.small{padding:5px 9px;font-size:13px}button.danger{background:#8c1d18}
+input[type=text],input[type=number],select,textarea{border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;background:#fff;color:var(--ink)}
+textarea{width:100%;min-height:44px;resize:vertical;line-height:1.6}
+label{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
+input[type=color]{width:44px;height:34px;border:1px solid var(--line);border-radius:8px;padding:2px;background:#fff}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;color:var(--muted);background:var(--soft)}
+.drop.over{border-color:var(--accent);color:var(--accent)}
+.item{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0;display:flex;gap:10px}
+.item.sel{outline:2px solid var(--accent)}
+.item .grip{cursor:grab;color:var(--muted);padding-top:4px;user-select:none}
+.item .body{flex:1;min-width:0}
+.item .meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+.item .name{width:170px;font-weight:bold}.item .tab{width:110px}
+.badge{background:var(--soft);border-radius:99px;padding:2px 9px;font-size:12px}
+.icon{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;background:var(--soft)}
+.icon.ph{display:flex;align-items:center;justify-content:center;font-weight:bold;color:#fff}
+.heading-item{background:#26221f;color:#fff}.heading-item input{background:#3a352f;color:#fff;border-color:#555;flex:1;font-family:"Hiragino Mincho ProN",serif;font-size:18px}
+.divider-item{text-align:center;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.chip{display:flex;gap:6px;align-items:center;background:var(--soft);border-radius:8px;padding:6px 8px}
+.hint{font-size:12px;color:var(--muted);line-height:1.7}
+#preview{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#26221f;color:#fff;padding:10px 18px;border-radius:99px;opacity:0;transition:.3s;pointer-events:none;z-index:50}
+.toast.show{opacity:1}
+@media(max-width:640px){.item .name{width:130px}.item .tab{width:90px}header h1{font-size:18px}}
+</style>
+</head>
+<body>
+<header><h1>ココフォリアログ整形</h1><span class="sub">HTMLログを読み込んで編集・整形 → 1ファイルHTMLで保存</span></header>
+<main>
+<section class="panel"><h2>1. ログを読み込む</h2>
+<div class="drop" id="drop">ここにココフォリアのHTMLログをドロップ（複数OK・追記されます）<br><br>
+<label class="btn">ファイルを選ぶ<input type="file" id="files" accept=".html,.htm,.json,.txt" multiple hidden></label></div>
+<div class="row"><button class="ghost" id="sample">サンプルで試す</button>
+<button class="ghost" id="clear">全部消す</button><button class="ghost" id="undo">元に戻す</button>
+<span class="hint" id="count"></span></div>
+<p class="hint">編集内容はこのブラウザに自動保存されます（localStorage）。JSON保存で編集途中データを持ち運べます。</p></section>
+
+<section class="panel"><h2>2. デザイン</h2>
+<div class="grid">
+<label>タイトル <input type="text" id="set-title" style="flex:1"></label>
+<label>背景色 <input type="color" id="set-bg"></label>
+<label>文字色 <input type="color" id="set-fg"></label>
+<label>アクセント色 <input type="color" id="set-accent"></label>
+<label>フォント <select id="set-font">
+<option value="sans">ゴシック</option><option value="serif">明朝</option><option value="rounded">丸ゴシック風</option></select></label>
+<label>文字サイズ <input type="number" id="set-size" min="12" max="22" style="width:70px">px</label>
+<label>行間 <input type="number" id="set-lh" min="1.2" max="2.4" step="0.1" style="width:70px"></label>
+<label>長いシーンを折りたたむ（発言数） <input type="number" id="set-fold" min="0" max="500" style="width:80px"></label>
+</div>
+<div class="row">
+<label><input type="checkbox" id="set-img"> キャラアイコン（表情画像）を表示</label>
+<label><input type="checkbox" id="set-tab"> タブ名を表示</label>
+<label><input type="checkbox" id="set-cover"> ダーク表紙ヘッダー（黒＋明朝タイトル）</label>
+<label><input type="checkbox" id="set-opening"> オープニング画面（スクロールでフェード）</label>
+<button class="ghost small" id="theme-light">紙色テーマ</button>
+<button class="ghost small" id="theme-dark">ダークテーマ</button>
+</div>
+<div class="grid" id="opening-settings">
+<label>オープニングタイトル <input type="text" id="set-op-title" style="flex:1" placeholder="空ならタイトルを使う"></label>
+<label>サブタイトル／導入文 <input type="text" id="set-op-sub" style="flex:1"></label>
+<label>タイトル色 <input type="color" id="set-op-color"></label>
+<label>背景グラデーション（上） <input type="color" id="set-op-from"></label>
+<label>背景グラデーション（下） <input type="color" id="set-op-to"></label>
+</div>
+<h3 style="font-size:14px">キャラクターごとの文字色</h3><div class="row" id="char-colors"></div>
+<h3 style="font-size:14px">タブごとの色・表示</h3><div class="row" id="tab-settings"></div>
+</section>
+
+<section class="panel"><h2>3. 編集</h2>
+<div class="row">
+<button class="small" data-add="msg">＋発言</button>
+<button class="small" data-add="heading">＋見出し（シーン）</button>
+<button class="small" data-add="divider">＋区切り線</button>
+<button class="small ghost" id="merge">同じキャラの連続発言を結合</button>
+</div>
+<div class="row">
+<select id="bulk-kind"><option value="name">発言者で選択</option><option value="tab">タブで選択</option></select>
+<select id="bulk-value"></select>
+<button class="small ghost" id="bulk-select">まとめて選択</button>
+<button class="small ghost" id="sel-none">選択解除</button>
+<button class="small danger" id="bulk-delete">選択を削除</button>
+</div>
+<p class="hint">装飾は本文に書けます： <b>**太字**</b>　<i>*斜体*</i>　==強調==　[color:#b01108]色付き[/color]　行頭の「■」は見出し風になります。</p>
+<div id="list"></div>
+</section>
+
+<section class="panel"><h2>4. プレビューと保存</h2>
+<div class="row">
+<button id="export-html">HTMLで保存</button>
+<button id="export-json" class="ghost">JSONで保存</button>
+<button id="toggle-preview" class="ghost">プレビュー更新</button>
+</div>
+<div id="preview"></div>
+</section>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+let uid=1; const nid=()=>"i"+(uid++)+"_"+Date.now().toString(36);
+const PALETTE=["#b01108","#1d5fa8","#1e7a46","#8a4fa3","#c46a00","#0e7c86","#c2185b","#5d4037","#3949ab","#00838f"];
+let state={items:[],settings:{title:"セッションログ",bg:"#e9e3dc",fg:"#26221f",accent:"#b01108",font:"sans",size:16,lh:1.9,fold:60,img:true,tab:true,cover:false,opening:true,opTitle:"",opSub:"",opColor:"#bf1108",opFrom:"#1a1a1a",opTo:"#570a06",charColors:{},tabColors:{},tabVisible:{}}};
+let history=[];
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2200)}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function markup(s){let h=esc(s);
+ h=h.replace(/\[color:(#[0-9a-fA-F]{3,8})\]([\s\S]*?)\[\/color\]/g,'<span style="color:$1">$2</span>');
+ h=h.replace(/\*\*([\s\S]*?)\*\*/g,"<strong>$1</strong>");
+ h=h.replace(/\*([^*\n]+)\*/g,"<em>$1</em>");
+ h=h.replace(/==([\s\S]*?)==/g,'<mark>$1</mark>');
+ return h.replace(/\n/g,"<br>")}
+function snapshot(){history.push(JSON.stringify(state));if(history.length>60)history.shift()}
+function save(){try{localStorage.setItem("ccfolia-formatter",JSON.stringify(state))}catch(e){}}
+function charColor(name){const c=state.settings.charColors;if(c[name])return c[name];
+ let h=0;for(const ch of name)h=(h*31+ch.codePointAt(0))>>>0;return PALETTE[h%PALETTE.length]}
+function tabColor(tab){return state.settings.tabColors[tab]||"#8a7f72"}
+/* ---------- パーサ ---------- */
+function parseLog(html){
+ const doc=new DOMParser().parseFromString(html,"text/html");const out=[];
+ const title=doc.querySelector("title")?.textContent?.trim();
+ // 整形済み形式（dl.message / h1-h3 / hr）
+ const blocks=doc.querySelectorAll("dl.message,h1,h2,h3,hr");
+ if(blocks.length>2){
+   blocks.forEach(el=>{
+     if(el.tagName==="HR"){out.push({id:nid(),type:"divider"});return}
+     if(/^H[123]$/.test(el.tagName)){const t=el.textContent.trim();if(t)out.push({id:nid(),type:"heading",text:t.replace(/^■\s*/,"")});return}
+     const name=el.querySelector(".speaker")?.textContent.trim()||"";
+     const text=el.querySelector(".message-text")?.innerText?.trim()??"";
+     const img=el.querySelector("img")?.getAttribute("src")||"";
+     const tab=el.dataset.channel||"メイン";
+     if(text||name)out.push({id:nid(),type:"msg",tab,name,text,img,narrative:!name});
+   });
+   if(out.length)return{items:out,title};
+ }
+ // ココフォリア生出力: <p style="color:#xxx"><span>[タブ]</span><span>名前</span> : <span>本文</span></p>
+ doc.querySelectorAll("p").forEach(p=>{
+   const img=p.querySelector("img")?.getAttribute("src")||"";
+   const spans=[...p.querySelectorAll(":scope > span")];
+   let tab="メイン",name="",text="";
+   if(spans.length>=3){tab=spans[0].textContent.trim().replace(/^\[|\]$/g,"")||"メイン";
+     name=spans[1].textContent.trim();text=spans.slice(2).map(s=>s.innerText).join("").trim()}
+   else if(spans.length===2){name=spans[0].textContent.trim();text=spans[1].innerText.trim()}
+   else{const t=p.innerText.trim();const m=t.match(/^(?:\[([^\]]+)\]\s*)?([^:：]{1,40})\s*[:：]\s*([\s\S]*)$/);
+     if(m){tab=m[1]||"メイン";name=m[2].trim();text=m[3].trim()}else{text=t}}
+   const color=(p.getAttribute("style")||"").match(/color\s*:\s*(#[0-9a-fA-F]{3,8})/)?.[1];
+   if(text||name)out.push({id:nid(),type:"msg",tab,name,text,img,color,narrative:!name});
+ });
+ if(out.length)return{items:out,title};
+ // 汎用フォールバック
+ doc.querySelectorAll("div,li").forEach(el=>{
+   if(el.children.length>2)return;const t=el.innerText?.trim();
+   if(t&&t.length<2000)out.push({id:nid(),type:"msg",tab:"メイン",name:"",text:t,img:"",narrative:true});
+ });
+ return{items:out,title};
+}
+function importItems(items,title){
+ snapshot();
+ items.forEach(it=>{if(it.type==="msg"&&it.color&&it.name&&!state.settings.charColors[it.name])state.settings.charColors[it.name]=it.color});
+ state.items.push(...items);
+ if(title&&state.items.length===items.length)state.settings.title=title;
+ render();toast(items.length+"件読み込んだよ");
+}
+async function readFiles(files){
+ for(const f of files){const text=await f.text();
+   if(/\.json$/i.test(f.name)||text.trim().startsWith("{")){
+     try{const j=JSON.parse(text);snapshot();
+       if(j.items){state.items.push(...j.items.map(x=>({...x,id:nid()})));
+         if(j.settings)state.settings={...state.settings,...j.settings};}
+       render();toast("JSONを読み込んだよ");continue}catch(e){}
+   }
+   const r=parseLog(text);importItems(r.items,r.title);
+ }
+}
+/* ---------- 編集UI ---------- */
+function names(){return[...new Set(state.items.filter(i=>i.type==="msg"&&i.name).map(i=>i.name))]}
+function tabs(){return[...new Set(state.items.filter(i=>i.type==="msg").map(i=>i.tab||"メイン"))]}
+function render(){
+ const s=state.settings;
+ $("#set-title").value=s.title;$("#set-bg").value=s.bg;$("#set-fg").value=s.fg;$("#set-accent").value=s.accent;
+ $("#set-font").value=s.font;$("#set-size").value=s.size;$("#set-lh").value=s.lh;$("#set-fold").value=s.fold;
+ $("#set-img").checked=s.img;$("#set-tab").checked=s.tab;$("#set-cover").checked=s.cover;
+ $("#set-opening").checked=s.opening!==false;$("#set-op-title").value=s.opTitle||"";
+ $("#set-op-sub").value=s.opSub||"";$("#set-op-color").value=s.opColor||"#bf1108";
+ $("#set-op-from").value=s.opFrom||"#1a1a1a";$("#set-op-to").value=s.opTo||"#570a06";
+ $("#opening-settings").style.opacity=s.opening!==false?1:.45;
+ $("#count").textContent="現在 "+state.items.length+" 件";
+ $("#char-colors").innerHTML=names().map(n=>
+  `<span class="chip"><input type="color" data-char="${esc(n)}" value="${charColor(n)}">${esc(n)}</span>`).join("")||'<span class="hint">まだいないよ</span>';
+ $("#tab-settings").innerHTML=tabs().map(t=>
+  `<span class="chip"><input type="color" data-tabcolor="${esc(t)}" value="${tabColor(t)}">
+   <label><input type="checkbox" data-tabvis="${esc(t)}" ${s.tabVisible[t]!==false?"checked":""}>${esc(t)}</label></span>`).join("")||'<span class="hint">まだないよ</span>';
+ updateBulk();
+ const list=$("#list");list.innerHTML="";
+ state.items.forEach((it,idx)=>list.appendChild(rowEl(it,idx)));
+ save();renderPreview();
+}
+function updateBulk(){
+ const kind=$("#bulk-kind").value,vals=kind==="name"?names():tabs();
+ $("#bulk-value").innerHTML=vals.map(v=>`<option>${esc(v)}</option>`).join("");
+}
+function rowEl(it,idx){
+ const d=document.createElement("div");d.className="item"+(it.type==="heading"?" heading-item":"")+(it.type==="divider"?" divider-item":"");
+ d.dataset.id=it.id;
+ const tools=`<div class="row" style="margin:4px 0 0">
+   <button class="small ghost" data-act="up">↑</button><button class="small ghost" data-act="down">↓</button>
+   <button class="small ghost" data-act="addbelow">＋下に追加</button>
+   <button class="small danger" data-act="del">削除</button></div>`;
+ if(it.type==="heading"){
+   d.innerHTML=`<span class="grip" draggable="true">⠿</span><input type="checkbox" class="sel">
+    <span>■</span><input type="text" class="htext" value="${esc(it.text)}" placeholder="シーン見出し">
+    <span>${tools}</span>`;
+ }else if(it.type==="divider"){
+   d.innerHTML=`<span class="grip" draggable="true">⠿</span><input type="checkbox" class="sel">
+    <div class="body">― 区切り線 ―${tools}</div>`;
+ }else{
+   const col=charColor(it.name||"");
+   const icon=it.img?`<img class="icon" src="${esc(it.img)}" alt="">`
+     :`<span class="icon ph" style="background:${col}">${esc((it.name||"地").slice(0,1))}</span>`;
+   d.innerHTML=`<span class="grip" draggable="true">⠿</span><input type="checkbox" class="sel">${icon}
+   <div class="body"><div class="meta">
+     <input type="text" class="tab" value="${esc(it.tab||"メイン")}" title="タブ">
+     <input type="text" class="name" value="${esc(it.name||"")}" placeholder="発言者名" style="color:${col}">
+     <label><input type="checkbox" class="narr" ${it.narrative?"checked":""}>地の文</label>
+     <span class="badge" style="color:${tabColor(it.tab||"メイン")}">${esc(it.tab||"メイン")}</span>
+   </div>
+   <textarea class="text">${esc(it.text||"")}</textarea>${tools}</div>`;
+ }
+ d.querySelector(".sel").addEventListener("change",e=>d.classList.toggle("sel",e.target.checked));
+ d.addEventListener("input",e=>{
+   if(e.target.classList.contains("htext"))it.text=e.target.value;
+   if(e.target.classList.contains("text"))it.text=e.target.value;
+   if(e.target.classList.contains("name"))it.name=e.target.value;
+   if(e.target.classList.contains("tab"))it.tab=e.target.value;
+   if(e.target.classList.contains("narr"))it.narrative=e.target.checked;
+   save();renderPreview();
+ });
+ d.addEventListener("change",e=>{if(e.target.classList.contains("name")||e.target.classList.contains("tab"))render()});
+ d.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>{
+   snapshot();const i=state.items.indexOf(it);
+   if(b.dataset.act==="del")state.items.splice(i,1);
+   if(b.dataset.act==="up"&&i>0)[state.items[i-1],state.items[i]]=[state.items[i],state.items[i-1]];
+   if(b.dataset.act==="down"&&i<state.items.length-1)[state.items[i+1],state.items[i]]=[state.items[i],state.items[i+1]];
+   if(b.dataset.act==="addbelow")state.items.splice(i+1,0,{id:nid(),type:"msg",tab:it.tab||"メイン",name:"",text:"",img:""});
+   render();
+ });
+ const grip=d.querySelector(".grip");
+ grip.addEventListener("dragstart",e=>e.dataTransfer.setData("text/plain",it.id));
+ d.addEventListener("dragover",e=>e.preventDefault());
+ d.addEventListener("drop",e=>{e.preventDefault();const from=e.dataTransfer.getData("text/plain");
+   const fi=state.items.findIndex(x=>x.id===from),ti=state.items.indexOf(it);
+   if(fi<0||fi===ti)return;snapshot();const[m]=state.items.splice(fi,1);state.items.splice(ti,0,m);render()});
+ return d;
+}
+/* ---------- 出力HTML生成 ---------- */
+function fontStack(f){return f==="serif"?'"Hiragino Mincho ProN","Noto Serif JP",serif'
+ :f==="rounded"?'"Hiragino Maru Gothic ProN","M PLUS Rounded 1c",sans-serif'
+ :'"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif'}
+function buildExport(){
+ const s=state.settings;
+ const visible=state.items.filter(it=>it.type!=="msg"||s.tabVisible[it.tab||"メイン"]!==false);
+ const headings=visible.filter(i=>i.type==="heading");
+ // シーン分割して長いシーンを折りたたむ
+ let scenes=[{title:null,items:[]}];
+ visible.forEach(it=>{if(it.type==="heading")scenes.push({title:it.text,items:[],id:"scene-"+scenes.length});
+   else scenes[scenes.length-1].items.push(it)});
+ const msgHtml=it=>{
+   if(it.type==="divider")return '<hr class="divider">';
+   const col=charColor(it.name||""),tc=tabColor(it.tab||"メイン");
+   const tab=s.tab&&it.tab?`<span class="tab" style="color:${tc};border-color:${tc}">${esc(it.tab)}</span>`:"";
+   if(it.narrative||!it.name)
+     return `<div class="narrative">${tab}<p>${markup(it.text||"")}</p></div>`;
+   const icon=s.img?(it.img?`<img class="avatar" src="${esc(it.img)}" alt="${esc(it.name)}">`
+     :`<span class="avatar ph" style="background:${col}">${esc(it.name.slice(0,1))}</span>`):"";
+   return `<div class="msg">${icon}<div class="msg-body">
+     <div class="speaker" style="color:${col}">${esc(it.name)} ${tab}</div>
+     <p>${markup(it.text||"")}</p></div></div>`;
+ };
+ const body=scenes.map((sc,i)=>{
+   const inner=sc.items.map(msgHtml).join("\n");
+   const head=sc.title!=null?`<h2 id="scene-${i}">■ ${esc(sc.title)}</h2>`:"";
+   if(s.fold>0&&sc.items.length>s.fold)
+     return `<details class="scene" open><summary>${esc(sc.title||"シーン")}（${sc.items.length}件）</summary>${head}${inner}</details>`;
+   return head+inner;
+ }).join("\n");
+ const toc=headings.map((h,i)=>`<li><a href="#scene-${scenes.findIndex(sc=>sc.title===h.text)}">${esc(h.text)}</a></li>`).join("");
+ const cover=s.cover?`<div class="cover"><div class="cover-title">${esc(s.title)}</div></div>`:"";
+ const opening=s.opening!==false?`<section class="opening" id="opening"><div class="opening-inner" id="opening-inner">
+   <div class="opening-title">${esc(s.opTitle||s.title)}</div>
+   ${s.opSub?`<div class="opening-sub">${esc(s.opSub)}</div>`:""}
+   <div class="opening-scroll">scroll</div></div></section>`
+  :`<div class="plain-title">${esc(s.opTitle||s.title)}${s.opSub?`<div class="plain-sub">${esc(s.opSub)}</div>`:""}</div>`;
+ return `<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(s.title)}</title>
+<style>
+body{margin:0;background:${s.bg};color:${s.fg};font-family:${fontStack(s.font)};font-size:${s.size}px;line-height:${s.lh}}
+header{position:fixed;top:0;left:0;right:0;height:52px;display:flex;align-items:center;justify-content:space-between;
+ padding:0 16px;background:${s.cover?"#1a1a1a":s.bg};color:${s.cover?"#f2ece4":s.fg};z-index:10;
+ border-bottom:1px solid ${s.accent}55}
+header .t{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-style:italic;font-weight:bold;font-size:19px}
+#menu-btn{display:none}.menu-icon{cursor:pointer;font-size:26px;color:${s.accent};line-height:1}
+.menu{position:fixed;top:0;right:0;width:min(300px,85vw);height:100dvh;margin:0;padding:70px 24px;list-style:none;
+ background:${s.cover?"#1a1a1a":s.bg};transform:translateX(105%);transition:transform .35s;z-index:9;overflow-y:auto;
+ box-shadow:-8px 0 24px rgba(0,0,0,.25)}
+#menu-btn:checked~.menu{transform:none}
+.menu li{border-top:1px solid ${s.accent};padding:13px 4px;text-align:center}
+.menu a{color:${s.accent};text-decoration:none;font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;
+ font-style:italic;font-weight:bold;font-size:20px}
+.cover{background:#1a1a1a;color:#f2ece4;text-align:center;padding:110px 20px 70px;margin-bottom:10px}
+.cover-title{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-style:italic;font-weight:bold;
+ font-size:clamp(28px,7vw,52px);border-bottom:6px solid ${s.accent};display:inline-block;padding:0 12px}
+main{max-width:760px;margin:0 auto;padding:76px 20px 90px}
+h2{font-size:20px;margin:44px 0 18px;scroll-margin-top:70px}
+.narrative p{margin:0 0 1.4em}
+.msg{display:flex;gap:14px;margin:0 0 26px}
+.avatar{width:56px;height:56px;border-radius:50%;object-fit:cover;flex:none}
+.avatar.ph{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:bold;font-size:22px}
+.msg-body{min-width:0}.speaker{font-weight:bold;margin-bottom:2px}
+.msg p{margin:0;padding-left:1em}
+.tab{font-size:11px;border:1px solid;border-radius:99px;padding:1px 8px;font-weight:normal;vertical-align:2px}
+.divider{border:0;border-top:1px solid ${s.accent}88;margin:36px 10%}
+mark{background:${s.accent}33;color:inherit;padding:0 2px}
+details.scene{margin:20px 0}summary{cursor:pointer;font-weight:bold;color:${s.accent};padding:8px 0}
+.opening{min-height:100svh;display:flex;align-items:center;justify-content:center;text-align:center;
+ background:linear-gradient(180deg,${s.opFrom||"#1a1a1a"} 0%,${s.opTo||"#570a06"} 72%,${s.bg} 100%);overflow:hidden}
+.opening-inner{padding:80px 24px;will-change:opacity,transform}
+.opening-title{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-style:italic;font-weight:bold;
+ color:${s.opColor||"#bf1108"};font-size:clamp(38px,10vw,84px);line-height:1.25;letter-spacing:.02em;
+ text-shadow:0 0 34px ${s.opColor||"#bf1108"}55}
+.opening-sub{margin-top:26px;color:#f2ece4;opacity:.85;font-size:clamp(14px,3.4vw,18px);line-height:2;white-space:pre-line}
+.opening-scroll{margin-top:64px;color:#f2ece4;opacity:.55;font-size:12px;letter-spacing:.35em;text-transform:uppercase}
+.plain-title{max-width:760px;margin:0 auto;padding:96px 20px 0;font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;
+ font-style:italic;font-weight:bold;font-size:clamp(28px,6vw,44px);color:${s.opColor||s.accent}}
+.plain-sub{font-size:15px;font-style:normal;font-weight:normal;color:${s.fg};opacity:.75;margin-top:10px;white-space:pre-line}
+header .t{transition:opacity .2s}
+</style></head><body>
+<header><span class="t">${esc(s.title)}</span>
+<input type="checkbox" id="menu-btn"><label class="menu-icon" for="menu-btn">☰</label>
+<ul class="menu">${toc||'<li><a href="#">見出しなし</a></li>'}</ul></header>
+${opening}${cover}<main>
+${body}
+</main>
+<script>document.querySelectorAll('.menu a').forEach(a=>a.addEventListener('click',()=>document.getElementById('menu-btn').checked=false));
+(function(){var op=document.getElementById('opening'),inner=document.getElementById('opening-inner'),
+ t=document.querySelector('header .t');if(!op||!inner)return;
+ function onScroll(){var h=op.offsetHeight||innerHeight,y=scrollY,p=Math.min(1,Math.max(0,y/(h*.72)));
+  inner.style.opacity=String(1-p);inner.style.transform='translateY('+(-46*p)+'px) scale('+(1-.14*p)+')';
+  if(t)t.style.opacity=String(.25+.75*p)}
+ addEventListener('scroll',onScroll,{passive:true});onScroll()})();<\/script>
+</body></html>`;
+}
+function renderPreview(){
+ const f=document.createElement("iframe");
+ f.style.cssText="width:100%;height:560px;border:0;display:block";f.title="プレビュー";
+ f.srcdoc=buildExport();
+ $("#preview").replaceChildren(f);
+}
+function download(name,content,type){
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+/* ---------- イベント ---------- */
+$("#files").addEventListener("change",e=>readFiles([...e.target.files]));
+const drop=$("#drop");
+["dragover","dragenter"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",e=>readFiles([...e.dataTransfer.files]));
+$$("[data-add]").forEach(b=>b.onclick=()=>{snapshot();const t=b.dataset.add;
+ state.items.push(t==="msg"?{id:nid(),type:"msg",tab:"メイン",name:"",text:"",img:""}
+  :t==="heading"?{id:nid(),type:"heading",text:"新しいシーン"}:{id:nid(),type:"divider"});render()});
+$("#merge").onclick=()=>{snapshot();const out=[];
+ for(const it of state.items){const prev=out[out.length-1];
+   if(it.type==="msg"&&prev&&prev.type==="msg"&&prev.name===it.name&&(prev.tab||"")===(it.tab||"")&&!it.narrative&&!prev.narrative)
+     prev.text=(prev.text?prev.text+"\n":"")+(it.text||"");
+   else out.push({...it});}
+ state.items=out;render();toast("結合したよ")};
+$("#bulk-kind").onchange=updateBulk;
+$("#bulk-select").onclick=()=>{const kind=$("#bulk-kind").value,val=$("#bulk-value").value;
+ $$("#list .item").forEach(row=>{const it=state.items.find(x=>x.id===row.dataset.id);
+   const hit=it&&it.type==="msg"&&(kind==="name"?it.name===val:(it.tab||"メイン")===val);
+   row.querySelector(".sel").checked=!!hit;row.classList.toggle("sel",!!hit)})};
+$("#sel-none").onclick=()=>$$("#list .item").forEach(r=>{r.querySelector(".sel").checked=false;r.classList.remove("sel")});
+$("#bulk-delete").onclick=()=>{const ids=new Set($$("#list .item").filter(r=>r.querySelector(".sel").checked).map(r=>r.dataset.id));
+ if(!ids.size)return toast("選択されてないよ");snapshot();
+ state.items=state.items.filter(i=>!ids.has(i.id));render();toast(ids.size+"件削除したよ")};
+$("#clear").onclick=()=>{if(!confirm("全部消す？"))return;snapshot();state.items=[];render()};
+$("#undo").onclick=()=>{const h=history.pop();if(!h)return toast("戻せるものがないよ");state=JSON.parse(h);render()};
+$("#sample").onclick=()=>{const r=parseLog(`<html><head><title>サンプル卓</title></head><body>
+<p style="color:#888888;"><span>[メイン]</span> <span>KP</span> : <span>午後六時、駅前に集まった。</span></p>
+<p style="color:#b01108;"><span>[メイン]</span> <span>恋</span> : <span>「や！ようこそ！」</span></p>
+<p style="color:#b01108;"><span>[メイン]</span> <span>恋</span> : <span>「案内するからついてきて」</span></p>
+<p style="color:#1d5fa8;"><span>[雑談]</span> <span>心桜</span> : <span>（ダイス振るね）1d100 → 42</span></p>
+</body></html>`);
+ r.items.unshift({id:nid(),type:"heading",text:"導入"});importItems(r.items,r.title)};
+const bind=(id,key,parse=v=>v)=>$(id).addEventListener("input",e=>{state.settings[key]=parse(e.target.type==="checkbox"?e.target.checked:e.target.value);save();renderPreview()});
+bind("#set-title","title");bind("#set-bg","bg");bind("#set-fg","fg");bind("#set-accent","accent");
+bind("#set-font","font");bind("#set-size","size",Number);bind("#set-lh","lh",Number);bind("#set-fold","fold",Number);
+bind("#set-img","img");bind("#set-tab","tab");bind("#set-cover","cover");
+bind("#set-opening","opening");bind("#set-op-title","opTitle");bind("#set-op-sub","opSub");
+bind("#set-op-color","opColor");bind("#set-op-from","opFrom");bind("#set-op-to","opTo");
+$("#set-opening").addEventListener("change",e=>{$("#opening-settings").style.opacity=e.target.checked?1:.45});
+document.addEventListener("input",e=>{
+ if(e.target.dataset.char){state.settings.charColors[e.target.dataset.char]=e.target.value;save();renderPreview()}
+ if(e.target.dataset.tabcolor){state.settings.tabColors[e.target.dataset.tabcolor]=e.target.value;save();renderPreview()}
+ if(e.target.dataset.tabvis){state.settings.tabVisible[e.target.dataset.tabvis]=e.target.checked;save();renderPreview()}
+});
+$("#theme-light").onclick=()=>{Object.assign(state.settings,{bg:"#e9e3dc",fg:"#26221f",accent:"#b01108",cover:false});render()};
+$("#theme-dark").onclick=()=>{Object.assign(state.settings,{bg:"#1a1a1a",fg:"#e8e2d9",accent:"#e0160b",cover:true});render()};
+$("#export-html").onclick=()=>download((state.settings.title||"log")+".html",buildExport(),"text/html");
+$("#export-json").onclick=()=>download((state.settings.title||"log")+".json",JSON.stringify(state,null,2),"application/json");
+$("#toggle-preview").onclick=renderPreview;
+/* ---------- 起動 ---------- */
+try{const saved=localStorage.getItem("ccfolia-formatter");
+ if(saved){const j=JSON.parse(saved);if(j.items)state=j}}catch(e){}
+render();
+</script>
+</body>
+</html>
