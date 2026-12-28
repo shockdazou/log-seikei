@@ -7,54 +7,131 @@
 <style>
 :root{--bg:#f4f1ec;--panel:#fff;--ink:#26221f;--muted:#7a726a;--accent:#b01108;--line:#ddd3c8;--soft:#efe9e1}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;font-size:15px}
-header{position:sticky;top:0;z-index:20;background:#1a1a1a;color:#f2ece4;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-header h1{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-style:italic;font-size:22px;margin:0;color:#fff}
-header .sub{color:#cbb;font-size:12px}
-main{max-width:980px;margin:0 auto;padding:16px 12px 80px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+button,.btn{background:#33302c;color:#fff;border:0;border-radius:10px;padding:12px 18px;cursor:pointer;font-size:15px;display:inline-flex;align-items:center;justify-content:center;min-height:48px}
+button:hover,.btn:hover{background:var(--accent)}button.ghost,.btn.ghost{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+button.small{padding:10px 14px;font-size:14px;min-height:44px}button.danger{background:#8c1d18}
+button.primary{background:var(--accent);font-weight:bold}
+input[type=text],input[type=number],select,textarea{border:1px solid var(--line);border-radius:10px;padding:11px;font:inherit;background:#fff;color:var(--ink);min-height:44px}
+textarea{width:100%;min-height:52px;resize:vertical;line-height:1.6}
+label{font-size:14px;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=color]{width:52px;height:44px;border:1px solid var(--line);border-radius:10px;padding:2px;background:#fff}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);flex:none}
+.hint{font-size:13px;color:var(--muted);line-height:1.7}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+/* ランディング */
+#landing{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px;text-align:center}
+#landing h1{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-style:italic;font-size:clamp(28px,7vw,44px);margin:0 0 6px}
+#landing .lead{color:var(--muted);margin:0 0 26px}
+.drop{width:min(640px,100%);border:3px dashed var(--line);border-radius:20px;padding:52px 20px;background:var(--panel);color:var(--muted);font-size:17px;line-height:1.8}
+.drop.over{border-color:var(--accent);color:var(--accent);background:#fdf3f2}
+.drop .big{font-size:20px;font-weight:bold;color:var(--ink)}
+#landing .sub-actions{margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#landing .note{max-width:640px;margin-top:22px}
+/* エディタ */
+header{position:sticky;top:0;z-index:20;background:#1a1a1a;color:#f2ece4;padding:10px 14px;display:flex;gap:10px;align-items:center}
+header h1{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-style:italic;font-size:20px;margin:0;color:#fff;white-space:nowrap}
+header .count{color:#cbb;font-size:13px;white-space:nowrap}
+header .spacer{flex:1}
+header button{min-height:44px;padding:10px 14px}
+.tabbar{position:sticky;top:64px;z-index:19;display:flex;gap:6px;background:var(--bg);padding:10px 12px 4px;max-width:980px;margin:0 auto}
+.tabbar button{flex:1;background:var(--soft);color:var(--ink);border:1px solid var(--line);font-weight:bold}
+.tabbar button.active{background:#33302c;color:#fff;border-color:#33302c}
+main{max-width:980px;margin:0 auto;padding:12px 12px 110px}
+.page{display:none}.page.active{display:block}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
 .panel h2{font-size:16px;margin:0 0 10px;border-left:4px solid var(--accent);padding-left:8px}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
-button,.btn{background:#33302c;color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;font-size:14px;display:inline-block}
-button:hover,.btn:hover{background:var(--accent)}button.ghost{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
-button.small{padding:5px 9px;font-size:13px}button.danger{background:#8c1d18}
-input[type=text],input[type=number],select,textarea{border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;background:#fff;color:var(--ink)}
-textarea{width:100%;min-height:44px;resize:vertical;line-height:1.6}
-label{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
-input[type=color]{width:44px;height:34px;border:1px solid var(--line);border-radius:8px;padding:2px;background:#fff}
-.drop{border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;color:var(--muted);background:var(--soft)}
-.drop.over{border-color:var(--accent);color:var(--accent)}
-.item{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0;display:flex;gap:10px}
+.panel h3{font-size:14px;margin:18px 0 6px}
+.toolbar{position:sticky;top:124px;z-index:18;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.chip{display:flex;gap:8px;align-items:center;background:var(--soft);border-radius:10px;padding:8px 10px}
+.item{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;display:flex;gap:10px;align-items:flex-start}
 .item.sel{outline:2px solid var(--accent)}
-.item .grip{cursor:grab;color:var(--muted);padding-top:4px;user-select:none}
+.item .grip{cursor:grab;color:var(--muted);padding:10px 2px;user-select:none;font-size:18px}
+.item .sel{margin-top:12px}
 .item .body{flex:1;min-width:0}
-.item .meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+.item .meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
 .item .name{width:170px;font-weight:bold}.item .tab{width:110px}
-.badge{background:var(--soft);border-radius:99px;padding:2px 9px;font-size:12px}
-.icon{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;background:var(--soft)}
+.badge{background:var(--soft);border-radius:99px;padding:3px 10px;font-size:12px}
+.icon{width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none;background:var(--soft)}
 .icon.ph{display:flex;align-items:center;justify-content:center;font-weight:bold;color:#fff}
-.heading-item{background:#26221f;color:#fff}.heading-item input{background:#3a352f;color:#fff;border-color:#555;flex:1;font-family:"Hiragino Mincho ProN",serif;font-size:18px}
-.divider-item{text-align:center;color:var(--muted)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
-.chip{display:flex;gap:6px;align-items:center;background:var(--soft);border-radius:8px;padding:6px 8px}
-.hint{font-size:12px;color:var(--muted);line-height:1.7}
-#preview{border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#26221f;color:#fff;padding:10px 18px;border-radius:99px;opacity:0;transition:.3s;pointer-events:none;z-index:50}
+.heading-item{background:#26221f;color:#fff;align-items:center}.heading-item input[type=text]{background:#3a352f;color:#fff;border-color:#555;flex:1;font-family:"Hiragino Mincho ProN",serif;font-size:18px;min-width:0}
+.divider-item{text-align:center;color:var(--muted);align-items:center}
+#preview{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+.toast{position:fixed;bottom:92px;left:50%;transform:translateX(-50%);background:#26221f;color:#fff;padding:12px 20px;border-radius:99px;opacity:0;transition:.3s;pointer-events:none;z-index:50;white-space:nowrap}
 .toast.show{opacity:1}
-@media(max-width:640px){.item .name{width:130px}.item .tab{width:90px}header h1{font-size:18px}}
+.bottombar{display:none}
+@media(max-width:700px){
+ .tabbar{display:none}
+ header h1{font-size:17px}header .count{display:none}
+ .toolbar{top:64px}
+ main{padding-bottom:96px}
+ .bottombar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;background:#1a1a1a;padding:8px;gap:6px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+ .bottombar button{flex:1;background:#33302c;font-size:14px;padding:10px 4px}
+ .bottombar button.active{background:#fff;color:#26221f}
+ .bottombar button.primary{background:var(--accent);color:#fff}
+ .item .name{width:130px}.item .tab{width:92px}
+ .drop{padding:40px 16px}
+}
 </style>
 </head>
 <body>
-<header><h1>ココフォリアログ整形</h1><span class="sub">HTMLログを読み込んで編集・整形 → 1ファイルHTMLで保存</span></header>
-<main>
-<section class="panel"><h2>1. ログを読み込む</h2>
-<div class="drop" id="drop">ここにココフォリアのHTMLログをドロップ（複数OK・追記されます）<br><br>
-<label class="btn">ファイルを選ぶ<input type="file" id="files" accept=".html,.htm,.json,.txt" multiple hidden></label></div>
-<div class="row"><button class="ghost" id="sample">サンプルで試す</button>
-<button class="ghost" id="clear">全部消す</button><button class="ghost" id="undo">元に戻す</button>
-<span class="hint" id="count"></span></div>
-<p class="hint">編集内容はこのブラウザに自動保存されます（localStorage）。JSON保存で編集途中データを持ち運べます。</p></section>
+<!-- 最初の画面：読み込みだけ -->
+<section id="landing">
+<h1>ココフォリアログ整形</h1>
+<p class="lead">HTMLログを読み込んで編集・整形 → 1ファイルHTMLで保存</p>
+<div class="drop" id="drop">
+<div class="big">ここにココフォリアのHTMLログを<br>ドラッグ＆ドロップ</div>
+<p>または下のボタンからファイルを選択してください（複数OK）</p>
+<label class="btn primary" style="font-size:17px;padding:16px 28px">HTMLログを読み込む<input type="file" id="files" accept=".html,.htm,.json,.txt" multiple hidden></label>
+</div>
+<div class="sub-actions">
+<button class="ghost" id="sample">サンプルで試す</button>
+<button class="ghost" id="start-empty">空のログから作る</button>
+</div>
+<p class="hint note">※ ココフォリア公式から出力したHTMLログに対応しています。表情差分の画像が含まれている場合は、その画像も読み込めます。<br>編集内容はこのブラウザに自動保存されます。JSON保存で編集途中データを持ち運べます。</p>
+</section>
 
-<section class="panel"><h2>2. デザイン</h2>
+<!-- 編集画面 -->
+<div id="editor" hidden>
+<header><h1>ココフォリアログ整形</h1><span class="count" id="count"></span><span class="spacer"></span>
+<button class="ghost" id="undo">元に戻す</button>
+<button class="primary js-export-html">HTMLで保存</button></header>
+
+<nav class="tabbar">
+<button data-tab="edit" class="active">✏️ 編集</button>
+<button data-tab="design">🎨 デザイン</button>
+<button data-tab="preview">👀 プレビュー・保存</button>
+</nav>
+
+<main>
+<!-- 編集 -->
+<section class="page active" data-page="edit">
+<div class="toolbar">
+<div class="row" style="margin:0">
+<button class="small" data-add="msg">＋発言</button>
+<button class="small" data-add="heading">＋見出し</button>
+<button class="small" data-add="divider">＋区切り線</button>
+<label class="btn ghost small" for="files" style="min-height:44px">＋ログ追加</label>
+<button class="small ghost" id="merge">連続発言を結合</button>
+</div>
+<details style="margin-top:8px"><summary style="cursor:pointer;padding:8px 0;font-size:14px">まとめて削除・その他</summary>
+<div class="row">
+<select id="bulk-kind"><option value="name">発言者で選択</option><option value="tab">タブで選択</option></select>
+<select id="bulk-value"></select>
+<button class="small ghost" id="bulk-select">まとめて選択</button>
+<button class="small ghost" id="sel-none">選択解除</button>
+<button class="small danger" id="bulk-delete">選択を削除</button>
+<button class="small danger" id="clear">全部消す</button>
+</div>
+<p class="hint">装飾は本文に書けます： <b>**太字**</b>　<i>*斜体*</i>　==強調==　[color:#b01108]色付き[/color]</p>
+</details>
+</div>
+<div id="list"></div>
+</section>
+
+<!-- デザイン -->
+<section class="page" data-page="design">
+<div class="panel"><h2>全体のデザイン</h2>
 <div class="grid">
 <label>タイトル <input type="text" id="set-title" style="flex:1"></label>
 <label>背景色 <input type="color" id="set-bg"></label>
@@ -62,56 +139,57 @@ input[type=color]{width:44px;height:34px;border:1px solid var(--line);border-rad
 <label>アクセント色 <input type="color" id="set-accent"></label>
 <label>フォント <select id="set-font">
 <option value="sans">ゴシック</option><option value="serif">明朝</option><option value="rounded">丸ゴシック風</option></select></label>
-<label>文字サイズ <input type="number" id="set-size" min="12" max="22" style="width:70px">px</label>
-<label>行間 <input type="number" id="set-lh" min="1.2" max="2.4" step="0.1" style="width:70px"></label>
-<label>長いシーンを折りたたむ（発言数） <input type="number" id="set-fold" min="0" max="500" style="width:80px"></label>
+<label>文字サイズ <input type="number" id="set-size" min="12" max="22" style="width:80px">px</label>
+<label>行間 <input type="number" id="set-lh" min="1.2" max="2.4" step="0.1" style="width:80px"></label>
+<label>長いシーンを折りたたむ（発言数） <input type="number" id="set-fold" min="0" max="500" style="width:90px"></label>
+</div>
+<div class="row">
+<button class="ghost small" id="theme-light">紙色テーマ</button>
+<button class="ghost small" id="theme-dark">ダークテーマ</button>
 </div>
 <div class="row">
 <label><input type="checkbox" id="set-img"> キャラアイコン（表情画像）を表示</label>
 <label><input type="checkbox" id="set-tab"> タブ名を表示</label>
-<label><input type="checkbox" id="set-cover"> ダーク表紙ヘッダー（黒＋明朝タイトル）</label>
-<label><input type="checkbox" id="set-opening"> オープニング画面（スクロールでフェード）</label>
-<button class="ghost small" id="theme-light">紙色テーマ</button>
-<button class="ghost small" id="theme-dark">ダークテーマ</button>
+<label><input type="checkbox" id="set-cover"> ダーク表紙ヘッダー</label>
 </div>
-<div class="grid" id="opening-settings">
+</div>
+<div class="panel"><h2>オープニング画面</h2>
+<label><input type="checkbox" id="set-opening"> オープニング画面（スクロールでタイトルがフェード）</label>
+<div class="grid" id="opening-settings" style="margin-top:12px">
 <label>オープニングタイトル <input type="text" id="set-op-title" style="flex:1" placeholder="空ならタイトルを使う"></label>
 <label>サブタイトル／導入文 <input type="text" id="set-op-sub" style="flex:1"></label>
 <label>タイトル色 <input type="color" id="set-op-color"></label>
 <label>背景グラデーション（上） <input type="color" id="set-op-from"></label>
 <label>背景グラデーション（下） <input type="color" id="set-op-to"></label>
 </div>
-<h3 style="font-size:14px">キャラクターごとの文字色</h3><div class="row" id="char-colors"></div>
-<h3 style="font-size:14px">タブごとの色・表示</h3><div class="row" id="tab-settings"></div>
+</div>
+<div class="panel"><h2>キャラクター・タブの色</h2>
+<h3>キャラクターごとの文字色</h3><div class="row" id="char-colors"></div>
+<h3>タブごとの色・表示</h3><div class="row" id="tab-settings"></div>
+</div>
 </section>
 
-<section class="panel"><h2>3. 編集</h2>
+<!-- プレビュー・保存 -->
+<section class="page" data-page="preview">
+<div class="panel"><h2>保存</h2>
 <div class="row">
-<button class="small" data-add="msg">＋発言</button>
-<button class="small" data-add="heading">＋見出し（シーン）</button>
-<button class="small" data-add="divider">＋区切り線</button>
-<button class="small ghost" id="merge">同じキャラの連続発言を結合</button>
-</div>
-<div class="row">
-<select id="bulk-kind"><option value="name">発言者で選択</option><option value="tab">タブで選択</option></select>
-<select id="bulk-value"></select>
-<button class="small ghost" id="bulk-select">まとめて選択</button>
-<button class="small ghost" id="sel-none">選択解除</button>
-<button class="small danger" id="bulk-delete">選択を削除</button>
-</div>
-<p class="hint">装飾は本文に書けます： <b>**太字**</b>　<i>*斜体*</i>　==強調==　[color:#b01108]色付き[/color]　行頭の「■」は見出し風になります。</p>
-<div id="list"></div>
-</section>
-
-<section class="panel"><h2>4. プレビューと保存</h2>
-<div class="row">
-<button id="export-html">HTMLで保存</button>
-<button id="export-json" class="ghost">JSONで保存</button>
+<button class="primary js-export-html" id="export-html" style="font-size:16px">HTMLで保存</button>
+<button id="export-json" class="ghost">JSONで保存（編集途中）</button>
 <button id="toggle-preview" class="ghost">プレビュー更新</button>
+</div>
+<p class="hint">HTMLで保存すると、そのままブラウザで開ける1ファイルになります。見出しメニュー（☰）からシーンへジャンプできます。</p>
 </div>
 <div id="preview"></div>
 </section>
 </main>
+
+<nav class="bottombar">
+<button data-tab="edit" class="active">✏️ 編集</button>
+<button data-tab="design">🎨 デザイン</button>
+<button data-tab="preview">👀 見る</button>
+<button class="primary js-export-html">保存</button>
+</nav>
+</div>
 <div class="toast" id="toast"></div>
 <script>
 "use strict";
@@ -211,7 +289,7 @@ function render(){
  updateBulk();
  const list=$("#list");list.innerHTML="";
  state.items.forEach((it,idx)=>list.appendChild(rowEl(it,idx)));
- save();renderPreview();
+ save();renderPreview();syncView();
 }
 function updateBulk(){
  const kind=$("#bulk-kind").value,vals=kind==="name"?names():tabs();
@@ -371,7 +449,7 @@ ${body}
 }
 function renderPreview(){
  const f=document.createElement("iframe");
- f.style.cssText="width:100%;height:560px;border:0;display:block";f.title="プレビュー";
+ f.style.cssText="width:100%;height:72vh;border:0;display:block";f.title="プレビュー";
  f.srcdoc=buildExport();
  $("#preview").replaceChildren(f);
 }
@@ -433,6 +511,26 @@ $("#toggle-preview").onclick=renderPreview;
 /* ---------- 起動 ---------- */
 try{const saved=localStorage.getItem("ccfolia-formatter");
  if(saved){const j=JSON.parse(saved);if(j.items)state=j}}catch(e){}
+
+/* ---------- 画面切り替え（ランディング⇔エディタ、タブ） ---------- */
+function syncView(){
+ const has=state.items.length>0;
+ $("#landing").hidden=has;$("#editor").hidden=!has;
+}
+function showTab(name){
+ $$(".page").forEach(p=>p.classList.toggle("active",p.dataset.page===name));
+ $$("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));
+ if(name==="preview")renderPreview();
+ window.scrollTo({top:0});
+}
+$$("[data-tab]").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+$$(".js-export-html").forEach(b=>b.onclick=()=>download((state.settings.title||"log")+".html",buildExport(),"text/html"));
+$("#start-empty").onclick=()=>{snapshot();
+ state.items.push({id:nid(),type:"heading",text:"導入"},
+  {id:nid(),type:"msg",tab:"メイン",name:"",text:"",img:""});render()};
+// エディタ中もどこにドロップしてもログ追加できる
+document.addEventListener("dragover",e=>{if(e.dataTransfer?.types?.includes("Files"))e.preventDefault()});
+document.addEventListener("drop",e=>{if(e.dataTransfer?.files?.length){e.preventDefault();readFiles([...e.dataTransfer.files])}});
 render();
 </script>
 </body>
